@@ -8,44 +8,41 @@ import org.codeArmy.repository.RoleRepository;
 import org.codeArmy.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
 
-    private UserRepository userRepository;
-    private PasswordEncoder passwordEncoder;
-    private RoleRepository roleRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final RoleRepository roleRepository;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, RoleRepository roleRepository) {
+
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.roleRepository = roleRepository;
     }
 
-    public UserRegisterResponseDto register(UserRegisterRequestDto userRegisterRequestDto) {
-        User user = new User();
-        user.setUsername(userRegisterRequestDto.getUsername());
-        String encodedPassword = passwordEncoder.encode(userRegisterRequestDto.getPassword());
-        user.setPassword(encodedPassword);
-        user.setEnabled(true);
-
+    @Transactional
+    public UserRegisterResponseDto register(UserRegisterRequestDto dto) {
+        if (userRepository.findByUsername(dto.getUsername()) != null) {
+            throw new IllegalArgumentException("Username already exists");
+        }
         Role role = roleRepository.findByName("MANAGER");
+        if (role == null) {
+            throw new IllegalStateException("MANAGER role does not exist in database");
+        }
+        User user = new User();
+        user.setUsername(dto.getUsername());
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.setEnabled(true);
         user.getRoles().add(role);
+        userRepository.save(user);
+        UserRegisterResponseDto response = new UserRegisterResponseDto();
+        response.setUsername(user.getUsername());
+        response.setMessage("User registered successfully");
 
-        UserRegisterResponseDto userRegisterResponseDto = new UserRegisterResponseDto();
-        userRegisterResponseDto.setUsername(userRegisterRequestDto.getUsername());
-        userRegisterResponseDto.setMessage("user saved successfully...");
-
-        return userRegisterResponseDto;
-    }
-
-    public Boolean login(UserRegisterRequestDto userRegisterRequestDto) {
-        User user = userRepository.findByUsername(userRegisterRequestDto.getUsername());
-//        if (user.isPresent()) {
-            String encodedPassword = user.getPassword();
-            return passwordEncoder.matches(userRegisterRequestDto.getPassword(), encodedPassword);
-//        }
-//        return false;
+        return response;
     }
 }

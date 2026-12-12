@@ -28,12 +28,6 @@ public class UserController {
         return ResponseEntity.ok(userRegisterResponseDto);
     }
 
-    @PostMapping("/login")
-    public ResponseEntity<Boolean> login(@RequestBody UserRegisterRequestDto userRegisterRequestDto) {
-        Boolean userRegisterResponseDto = authService.login(userRegisterRequestDto);
-        return ResponseEntity.ok(userRegisterResponseDto);
-    }
-
     @GetMapping("/token")
     public CsrfToken getToken(CsrfToken csrfToken) {
         return csrfToken;
